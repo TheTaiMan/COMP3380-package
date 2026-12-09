@@ -1,5 +1,7 @@
 package ca.umanitoba.transit;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.sql.*;
 import java.util.Scanner;
 import java.util.ArrayList;
@@ -31,6 +33,8 @@ public class Main {
             System.out.println("11. Which routes have the most wheelchair-accommodation pass-ups?");
             System.out.println("12. What were the weather conditions on a chosen day?");
             System.out.println("13. Which stops for a route and destination have the greatest average delay?");
+            System.out.println("14. Delete all data from the database");
+            System.out.println("15. Repopulate the database from CSV files");
             System.out.println("0. Exit");
             System.out.println();
             System.out.print("Enter your choice: \n");
@@ -90,6 +94,18 @@ public class Main {
                     case 13:
                         query13(conn, scanner);
                         break;
+                    case 14:
+                        scanner.nextLine();
+                        System.out.print("Are you sure you want to delete all data? (y/n): ");
+                        if (scanner.nextLine().trim().equalsIgnoreCase("y")) {
+                            ImportMain.resetSchema(conn);
+                        } else {
+                            System.out.println("Cancelled.");
+                        }
+                        break;
+                    case 15:
+                        ImportMain.loadAll(conn, Path.of("data"));
+                        break;
 
                     case 0:
                         conn.close();
@@ -101,6 +117,8 @@ public class Main {
                 }
             } catch (SQLException e) {
                 System.out.println("Database error while executing query " + choice + ": " + e.getMessage());
+            } catch (IOException | IllegalStateException | IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }

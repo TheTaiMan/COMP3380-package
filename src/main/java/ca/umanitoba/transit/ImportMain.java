@@ -69,35 +69,48 @@ public final class ImportMain {
         }
 
         Path directory = Path.of(args[1]);
-        for (Input input : INPUTS) {
-            input.validateHeader(directory);
-        }
-        System.out.println("Validated all nine CSV headers in " + directory);
+        validateHeaders(directory);
         if (args[0].equals("--validate")) {
             return;
         }
 
         try (Connection connection = DatabaseConnection.getConnection()) {
-            try (Statement statement = connection.createStatement()) {
-                for (Input input : INPUTS) {
-                    input.verifyColumnsExist(statement);
-                }
-            }
-
-            if (getRowCount(connection, "Pass_Up_Event") > 0) {
-                throw new IllegalStateException(
-                        "Tables are already populated. Run --reset first to drop and recreate all tables.");
-            }
-
-            for (Input input : INPUTS) {
-                if (!input.resumable && getRowCount(connection, input.table) > 0) {
-                    System.out.println(input.table + " already loaded; skipping.");
-                    continue;
-                }
-                input.loader.load(connection, directory.resolve(input.file));
-            }
-            System.out.println("All nine tables populated successfully.");
+            loadTables(connection, directory);
         }
+    }
+
+    static void loadAll(Connection connection, Path directory) throws IOException, SQLException {
+        validateHeaders(directory);
+        loadTables(connection, directory);
+    }
+
+    private static void validateHeaders(Path directory) throws IOException {
+        for (Input input : INPUTS) {
+            input.validateHeader(directory);
+        }
+        System.out.println("Validated all nine CSV headers in " + directory);
+    }
+
+    private static void loadTables(Connection connection, Path directory) throws IOException, SQLException {
+        try (Statement statement = connection.createStatement()) {
+            for (Input input : INPUTS) {
+                input.verifyColumnsExist(statement);
+            }
+        }
+
+        if (getRowCount(connection, "Pass_Up_Event") > 0) {
+            throw new IllegalStateException(
+                    "Tables are already populated. Run --reset first to drop and recreate all tables.");
+        }
+
+        for (Input input : INPUTS) {
+            if (!input.resumable && getRowCount(connection, input.table) > 0) {
+                System.out.println(input.table + " already loaded; skipping.");
+                continue;
+            }
+            input.loader.load(connection, directory.resolve(input.file));
+        }
+        System.out.println("All nine tables populated successfully.");
     }
 
     private static void printUsage() {
@@ -107,7 +120,7 @@ public final class ImportMain {
         System.out.println("--validate checks the nine CSV headers offline; no database connection.");
     }
 
-    private static void resetSchema(Connection connection) throws IOException, SQLException {
+    static void resetSchema(Connection connection) throws IOException, SQLException {
         if (!Files.isRegularFile(SCHEMA_FILE)) {
             throw new IllegalStateException("Cannot find " + SCHEMA_FILE.toAbsolutePath());
         }

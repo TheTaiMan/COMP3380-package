@@ -42,4 +42,4 @@ Skip this if the tables are already loaded.
 ./apache-maven-3.9.16/bin/mvn -q compile exec:java -Dexec.mainClass=ca.umanitoba.transit.Main
 ```
 
-Select a query from 1–13 and follow the prompts. Enter `0` to exit.
+Select an option from 1–15 (1–13 for queries, 14–15 to delete/repopulate data) and follow the prompts. Enter `0` to exit.
